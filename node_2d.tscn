@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://4pqund3nukl7"]
+
+[ext_resource type="Texture2D" uid="uid://comtae8my7a3h" path="res://playerAnim/0.png" id="3_kdubu"]
+[ext_resource type="Texture2D" uid="uid://c1rv8d6l7a1mo" path="res://playerAnim/1.png" id="4_d21ai"]
+[ext_resource type="Texture2D" uid="uid://kxbk8w2f6v04" path="res://playerAnim/2.png" id="5_rj586"]
+[ext_resource type="Script" uid="uid://73ga6nkjl6ui" path="res://virtual_joystick.gd" id="6_kdubu"]
+[ext_resource type="Script" uid="uid://ck7si71yuaqjj" path="res://player.gd" id="7_d21ai"]
+[ext_resource type="Texture2D" uid="uid://cfxr6b5s1qg2b" path="res://jumpArrow.png" id="7_rj586"]
+[ext_resource type="Script" uid="uid://lc04ddegvfn4" path="res://walls.gd" id="8_walls"]
+[ext_resource type="Script" uid="uid://c1fvkknj5dmlr" path="res://jump_button.gd" id="9_button"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ehmm1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_kdubu")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_d21ai")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_rj586")
+}],
+"loop": 0,
+"name": &"walk",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_11g07"]
+size = Vector2(65, 85)
+
+[node name="Node2D" type="Node2D" unique_id=1377933848]
+script = ExtResource("8_walls")
+
+[node name="player" type="CharacterBody2D" parent="." unique_id=1246166492]
+script = ExtResource("7_d21ai")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="player" unique_id=739820213]
+position = Vector2(88, 90)
+sprite_frames = SubResource("SpriteFrames_ehmm1")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="player" unique_id=1551111562]
+position = Vector2(87.5, 112.5)
+shape = SubResource("RectangleShape2D_11g07")
+
+[node name="VirtualJoystick" type="VirtualJoystick" parent="." unique_id=1761586797]
+offset_left = 34.0
+offset_top = 542.0
+offset_right = 74.0
+offset_bottom = 582.0
+script = ExtResource("6_kdubu")
+
+[node name="TouchScreenButton" type="TouchScreenButton" parent="." unique_id=62796186]
+position = Vector2(1056, 317.9999)
+scale = Vector2(6.166666, 6.6315765)
+texture_normal = ExtResource("7_rj586")
+texture_pressed = ExtResource("7_rj586")
+action = "jump"
+visibility_mode = 1
+script = ExtResource("9_button")
