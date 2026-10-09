@@ -1,0 +1,59 @@
+[gd_scene format=3 uid="uid://cocf35kw7gbo1"]
+
+[ext_resource type="Script" uid="uid://ck7si71yuaqjj" path="res://player.gd" id="1_hqtel"]
+[ext_resource type="Texture2D" uid="uid://comtae8my7a3h" path="res://playerAnim/0.png" id="2_sweqy"]
+[ext_resource type="Texture2D" uid="uid://c1rv8d6l7a1mo" path="res://playerAnim/1.png" id="3_2hs0m"]
+[ext_resource type="Texture2D" uid="uid://kxbk8w2f6v04" path="res://playerAnim/2.png" id="4_1jxqw"]
+[ext_resource type="Script" uid="uid://73ga6nkjl6ui" path="res://virtual_joystick.gd" id="5_1jxqw"]
+[ext_resource type="Texture2D" uid="uid://cfxr6b5s1qg2b" path="res://jumpArrow.png" id="6_dw050"]
+[ext_resource type="Script" uid="uid://c1fvkknj5dmlr" path="res://jump_button.gd" id="7_b26j0"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_dw050"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_sweqy")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_2hs0m")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_1jxqw")
+}],
+"loop": 0,
+"name": &"walk",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b26j0"]
+size = Vector2(65, 85)
+
+[node name="Player" type="Node2D" unique_id=606616710]
+
+[node name="player" type="CharacterBody2D" parent="." unique_id=488247519]
+script = ExtResource("1_hqtel")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="player" unique_id=1532985072]
+sprite_frames = SubResource("SpriteFrames_dw050")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="player" unique_id=1528961434]
+position = Vector2(0, 22)
+shape = SubResource("RectangleShape2D_b26j0")
+
+[node name="VirtualJoystick" type="VirtualJoystick" parent="." unique_id=801378977]
+offset_left = 34.0
+offset_top = 542.0
+offset_right = 74.0
+offset_bottom = 582.0
+script = ExtResource("5_1jxqw")
+
+[node name="TouchScreenButton" type="TouchScreenButton" parent="." unique_id=354518391]
+texture_filter = 1
+position = Vector2(1059, 486)
+scale = Vector2(7.3333287, 8.526319)
+texture_normal = ExtResource("6_dw050")
+texture_pressed = ExtResource("6_dw050")
+action = "jump"
+visibility_mode = 1
+script = ExtResource("7_b26j0")
