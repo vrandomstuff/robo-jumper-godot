@@ -3,3 +3,6 @@
 /android/
 build
 build-ios
+
+# Local machine-specific agent notes
+AGENTS.MACHINE.md

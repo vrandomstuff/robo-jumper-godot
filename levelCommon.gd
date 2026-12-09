@@ -19,3 +19,6 @@ func _ready() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+func _process(_delta: float) -> void:
+	if Input.is_action_pressed("restart"):
+		get_tree().reload_current_scene()

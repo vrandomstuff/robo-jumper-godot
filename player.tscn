@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://73ga6nkjl6ui" path="res://virtual_joystick.gd" id="5_1jxqw"]
 [ext_resource type="Texture2D" uid="uid://cfxr6b5s1qg2b" path="res://jumpArrow.png" id="6_dw050"]
 [ext_resource type="Script" uid="uid://c1fvkknj5dmlr" path="res://jump_button.gd" id="7_b26j0"]
+[ext_resource type="Script" uid="uid://cmb4p5olucncl" path="res://jetpackUsesDisplay.gd" id="8_dw050"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_dw050"]
 animations = [{
@@ -57,3 +58,9 @@ texture_pressed = ExtResource("6_dw050")
 action = "jump"
 visibility_mode = 1
 script = ExtResource("7_b26j0")
+
+[node name="Label" type="Label" parent="." unique_id=283296739]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "Jetpack uses: 3"
+script = ExtResource("8_dw050")

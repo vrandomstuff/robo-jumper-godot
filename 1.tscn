@@ -1,9 +1,37 @@
 [gd_scene format=3 uid="uid://cmdfcewq7sesh"]
 
-[ext_resource type="Script" uid="uid://lc04ddegvfn4" path="res://walls.gd" id="1_ri5fw"]
+[ext_resource type="Script" uid="uid://lc04ddegvfn4" path="res://levelCommon.gd" id="1_ri5fw"]
+[ext_resource type="PackedScene" uid="uid://csn2251124856" path="res://block.tscn" id="3_qluxc"]
+[ext_resource type="PackedScene" uid="uid://if57j26et3p7" path="res://end flag.tscn" id="4_ek83b"]
 [ext_resource type="PackedScene" uid="uid://cocf35kw7gbo1" path="res://player.tscn" id="5_cckd2"]
 
 [node name="Node2D" type="Node2D" unique_id=1285093589]
 script = ExtResource("1_ri5fw")
 
 [node name="Player" parent="." unique_id=606616710 instance=ExtResource("5_cckd2")]
+
+[node name="Block" parent="." unique_id=353535833 instance=ExtResource("3_qluxc")]
+position = Vector2(240, 559)
+
+[node name="Block2" parent="." unique_id=2097750655 instance=ExtResource("3_qluxc")]
+position = Vector2(353, 517)
+
+[node name="Block3" parent="." unique_id=1964682863 instance=ExtResource("3_qluxc")]
+position = Vector2(449, 483)
+
+[node name="Node2D" parent="." unique_id=1877048991 instance=ExtResource("4_ek83b")]
+position = Vector2(634, 334)
+
+[node name="Block4" parent="." unique_id=219026186 instance=ExtResource("3_qluxc")]
+position = Vector2(576, 371)
+
+[node name="Block5" parent="." unique_id=714551137 instance=ExtResource("3_qluxc")]
+position = Vector2(617, 371)
+
+[node name="Label" type="Label" parent="." unique_id=1861387612]
+offset_left = 151.0
+offset_top = 5.0
+offset_right = 338.0
+offset_bottom = 54.0
+text = "R or J to use the jetpack.
+Ctrl+R to restart."
