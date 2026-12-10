@@ -4,10 +4,11 @@
 [ext_resource type="Texture2D" uid="uid://comtae8my7a3h" path="res://playerAnim/0.png" id="2_sweqy"]
 [ext_resource type="Texture2D" uid="uid://c1rv8d6l7a1mo" path="res://playerAnim/1.png" id="3_2hs0m"]
 [ext_resource type="Texture2D" uid="uid://kxbk8w2f6v04" path="res://playerAnim/2.png" id="4_1jxqw"]
-[ext_resource type="Script" uid="uid://73ga6nkjl6ui" path="res://virtual_joystick.gd" id="5_1jxqw"]
+[ext_resource type="Script" uid="uid://73ga6nkjl6ui" path="res://TouchscreenJoystick.gd" id="5_1jxqw"]
 [ext_resource type="Texture2D" uid="uid://cfxr6b5s1qg2b" path="res://jumpArrow.png" id="6_dw050"]
-[ext_resource type="Script" uid="uid://c1fvkknj5dmlr" path="res://jump_button.gd" id="7_b26j0"]
+[ext_resource type="Script" uid="uid://c1fvkknj5dmlr" path="res://TouchscreenButton.gd" id="7_b26j0"]
 [ext_resource type="Script" uid="uid://cmb4p5olucncl" path="res://jetpackUsesDisplay.gd" id="8_dw050"]
+[ext_resource type="Texture2D" uid="uid://dufwpt5ocuyd0" path="res://jetpackButton.png" id="9_n7ghd"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_dw050"]
 animations = [{
@@ -49,7 +50,7 @@ offset_right = 74.0
 offset_bottom = 582.0
 script = ExtResource("5_1jxqw")
 
-[node name="TouchScreenButton" type="TouchScreenButton" parent="." unique_id=354518391]
+[node name="JumpButton" type="TouchScreenButton" parent="." unique_id=354518391]
 texture_filter = 1
 position = Vector2(1059, 486)
 scale = Vector2(7.3333287, 8.526319)
@@ -64,3 +65,13 @@ offset_right = 40.0
 offset_bottom = 23.0
 text = "Jetpack uses: 3"
 script = ExtResource("8_dw050")
+
+[node name="JetpackButton" type="TouchScreenButton" parent="." unique_id=399954337]
+position = Vector2(894, 537)
+scale = Vector2(8.411766, 10.199998)
+texture_normal = ExtResource("9_n7ghd")
+texture_pressed = ExtResource("9_n7ghd")
+action = "jetpack"
+visibility_mode = 1
+script = ExtResource("7_b26j0")
+margin = Vector2(146.855, 18)
