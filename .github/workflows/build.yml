@@ -1,0 +1,299 @@
+name: Build
+
+# Builds + uploads the game. Manual only: Actions -> Build -> Run workflow.
+#
+# To add a platform, add one entry to `jobs.build.strategy.matrix.include`
+# below (there are commented-out templates at the end of the list). Each entry
+# is self-contained: runner OS, export preset name from export_presets.cfg,
+# output path and the files to upload.
+
+on:
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Godot version, e.g. 4.7.2 (no -stable suffix)"
+        type: string
+        default: "4.7.2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: ${{ github.event.inputs.godot_version || '4.7.2' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (x86_64, embedded PCK)
+            # Cross-compiled on Linux. Godot >= 4.5 patches the .exe resources
+            # itself, so application/modify_resources needs no wine/rcedit.
+            os: ubuntu-latest
+            preset: Windows Desktop
+            output: build/windows/Robo Jumper.exe
+            embed_pck: true
+            artifact: robo-jumper-windows-x86_64
+            files: build/windows/*
+
+          - name: iOS (unsigned .ipa)
+            os: macos-latest
+            preset: iOS XCode project
+            # The basename here becomes the Xcode target name, PRODUCT_NAME and
+            # EXECUTABLE_NAME (so "build/ios" would ship ios.app). Keep it equal
+            # to the game's name. Godot writes the .xcodeproj, .pck and
+            # .xcframework siblings into build/.
+            output: build/Robo Jumper
+            # "Export project only" needs the target folder to already exist.
+            output_is_dir: true
+            unsigned_ipa: true
+            artifact: robo-jumper-ios-unsigned
+            files: dist/*.ipa
+
+          # ---------------------------------------------------------------------
+          # Templates for other platforms: add an entry above, nothing else.
+          # (The matching preset must exist in export_presets.cfg. A preset that
+          # exports into a folder instead of a single file also needs
+          # `output_is_dir: true`.)
+          # ---------------------------------------------------------------------
+          # - name: Linux (x86_64)
+          #   os: ubuntu-latest
+          #   preset: Linux
+          #   output: build/linux/robo-jumper.x86_64
+          #   artifact: robo-jumper-linux-x86_64
+          #   files: build/linux/*
+          #
+          # - name: macOS (universal)
+          #   os: macos-latest
+          #   preset: macOS
+          #   output: build/macos/Robo Jumper.zip
+          #   artifact: robo-jumper-macos
+          #   files: build/macos/*
+          #
+          # - name: Android (needs JDK + Android SDK on the runner)
+          #   os: ubuntu-latest
+          #   preset: Android
+          #   output: build/android/robo-jumper.apk
+          #   artifact: robo-jumper-android
+          #   files: build/android/*.apk
+          #
+          # - name: Web
+          #   os: ubuntu-latest
+          #   preset: Web
+          #   output: build/web/index.html
+          #   artifact: robo-jumper-web
+          #   files: build/web/**
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The editor + unpacked export templates are ~1 GB, so keep them between
+      # runs instead of re-downloading on every build. Lives outside the
+      # workspace so `--import` never walks it.
+      - name: Cache Godot + export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-${{ runner.os }}-${{ env.GODOT_VERSION }}-v1
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          ver="$GODOT_VERSION"
+          case "$ver" in
+            *-stable|*_stable)
+              echo "::error::GODOT_VERSION must be the bare version (e.g. 4.7.2), got '$ver'"
+              exit 1
+              ;;
+          esac
+          base="https://github.com/godotengine/godot/releases/download/${ver}-stable"
+          cache="$RUNNER_TEMP/godot"
+          work="$RUNNER_TEMP/godot-download"
+          mkdir -p "$cache/editor" "$cache/templates" "$work"
+
+          case "$RUNNER_OS" in
+            Linux)   editor_zip="Godot_v${ver}-stable_linux.x86_64.zip" ;;
+            macOS)   editor_zip="Godot_v${ver}-stable_macos.universal.zip" ;;
+            Windows) editor_zip="Godot_v${ver}-stable_win64.exe.zip" ;;
+            *) echo "::error::unsupported runner OS: $RUNNER_OS"; exit 1 ;;
+          esac
+
+          echo "Downloading Godot $ver from $base"
+          curl -fsSL --retry 3 -o "$work/editor.zip" "$base/$editor_zip"
+          curl -fsSL --retry 3 -o "$work/templates.tpz" "$base/Godot_v${ver}-stable_export_templates.tpz"
+          unzip -qo "$work/editor.zip" -d "$cache/editor"
+          unzip -qo "$work/templates.tpz" -d "$work/tpl"
+
+          # Godot looks templates up as <version>.stable/, so cache them that way.
+          rm -rf "$cache/templates/${ver}.stable"
+          mv "$work/tpl/templates" "$cache/templates/${ver}.stable"
+          rm -rf "$work"
+
+      - name: Prepare Godot
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ver="$GODOT_VERSION"
+          cache="$RUNNER_TEMP/godot"
+
+          GODOT_BIN=""
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$cache/editor"/*.app "$cache/editor"/*/*.app; do
+              if [ -x "$p/Contents/MacOS/Godot" ]; then GODOT_BIN="$p/Contents/MacOS/Godot"; break; fi
+            done
+          else
+            # prefer the console binary so stdout/stderr show up in the log
+            for p in "$cache/editor"/*console* "$cache/editor"/*/*console* \
+                     "$cache/editor"/Godot* "$cache/editor"/*/Godot*; do
+              case "$p" in *.zip) continue ;; esac
+              if [ -f "$p" ]; then GODOT_BIN="$p"; break; fi
+            done
+          fi
+          if [ -z "$GODOT_BIN" ]; then
+            echo "::error::Godot binary not found in $cache/editor"
+            ls -R "$cache/editor" || true
+            exit 1
+          fi
+          chmod +x "$GODOT_BIN" || true
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+          # Export templates must live in the OS data dir (not the cache).
+          case "$RUNNER_OS" in
+            Linux)   data="$HOME/.local/share/godot" ;;
+            macOS)   data="$HOME/Library/Application Support/Godot" ;;
+            Windows) data="$APPDATA/Godot" ;;
+          esac
+          if [ ! -d "$cache/templates/${ver}.stable" ]; then
+            echo "::error::export templates for $ver missing from cache"
+            ls -R "$cache/templates" || true
+            exit 1
+          fi
+          mkdir -p "$data/export_templates"
+          rm -rf "$data/export_templates/${ver}.stable"
+          cp -R "$cache/templates/${ver}.stable" "$data/export_templates/${ver}.stable"
+
+          "$GODOT_BIN" --headless --version
+
+      - name: Validate export preset
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          if ! grep -qF "name=\"$PRESET\"" export_presets.cfg; then
+            echo "::error::preset '$PRESET' is not defined in export_presets.cfg"
+            echo "Defined presets:"
+            grep -E '^name=' export_presets.cfg || true
+            exit 1
+          fi
+
+      - name: Import assets
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --import
+
+      - name: Export
+        env:
+          PRESET: ${{ matrix.preset }}
+          OUTPUT: ${{ matrix.output }}
+          OUTPUT_IS_DIR: ${{ matrix.output_is_dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$OUTPUT")"
+          # Directory outputs (e.g. iOS "export project only") must exist up front.
+          if [ "$OUTPUT_IS_DIR" = "true" ]; then mkdir -p "$OUTPUT"; fi
+          "$GODOT_BIN" --headless --path . --export-release "$PRESET" "$OUTPUT"
+
+      - name: Verify embedded PCK
+        if: ${{ matrix.embed_pck }}
+        env:
+          OUTPUT: ${{ matrix.output }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          out_dir="$(dirname "$OUTPUT")"
+          pcks=("$out_dir"/*.pck)
+          if [ ${#pcks[@]} -gt 0 ]; then
+            echo "::error::export produced an external .pck; the PCK should be embedded in the exe"
+            exit 1
+          fi
+          ls -lh "$out_dir"
+
+      # iOS: Godot only generates the Xcode project (preset "iOS XCode project"),
+      # then we archive it with code signing disabled and package the .app as an
+      # unsigned .ipa (Payload/<App>.app) for sideloading (LiveContainer etc.).
+      - name: Build unsigned .ipa
+        if: ${{ matrix.unsigned_ipa }}
+        env:
+          IOS_EXPORT_DIR: ${{ matrix.output }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          proj=""
+          for dir in "$IOS_EXPORT_DIR" "$(dirname "$IOS_EXPORT_DIR")"; do
+            for p in "$dir"/*.xcodeproj "$dir"/*/*.xcodeproj; do
+              if [ -d "$p" ]; then proj="$p"; break 2; fi
+            done
+          done
+          if [ -z "$proj" ]; then
+            echo "::error::no .xcodeproj produced in $IOS_EXPORT_DIR"
+            ls -la "$IOS_EXPORT_DIR" || true
+            exit 1
+          fi
+
+          scheme="$(xcodebuild -list -json -project "$proj" 2>/dev/null | python3 -c '
+          import json, sys
+          project = json.load(sys.stdin)["project"]
+          print((project.get("schemes") or project.get("targets"))[0])
+          ')"
+          echo "Xcode project: $proj"
+          echo "Scheme: $scheme"
+
+          xcodebuild archive \
+            -project "$proj" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -quiet
+
+          app=""
+          for p in "$RUNNER_TEMP/app.xcarchive/Products/Applications"/*.app; do
+            app="$p"; break
+          done
+          if [ -z "$app" ]; then
+            echo "::error::no .app found in the archive"
+            ls -la "$RUNNER_TEMP/app.xcarchive/Products/Applications" || true
+            exit 1
+          fi
+
+          rm -rf dist
+          mkdir -p dist/Payload
+          cp -R "$app" dist/Payload/
+          ( cd dist && zip -qry robo-jumper-unsigned.ipa Payload )
+          ls -lh dist/*.ipa
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 14

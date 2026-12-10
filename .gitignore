@@ -3,6 +3,7 @@
 /android/
 build
 build-ios
+dist
 
 # Local machine-specific agent notes
 AGENTS.MACHINE.md

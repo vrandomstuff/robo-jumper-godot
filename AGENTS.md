@@ -3,30 +3,51 @@
 2D platformer in Godot 4.7 (GDScript). No package manager, build system, tests, or lint.
 
 ## Run / verify
-- Main scene: `menu.tscn` (`project.godot` → `run/main_scene`); menu button plays a portal anim then loads `res://1.tscn`.
-- Headless load/type check (from repo root): `godot --headless --path . --quit`.
-- Machine-specific setup (e.g. local Godot binary path) belongs in `AGENTS.MACHINE.md` (gitignored); update it when applicable.
-- Controls: `A`/`D` or arrows move, `Space` jump, `J`/`R` jetpack, `Ctrl+R` restart level (`left`, `right`, `jump`, `jetpack`, `restart`).
+- Project load: `godot --headless --path . --quit`.
+- A single level (the main scene is the menu, so this is the only way to catch errors in `lvlN.tscn`): `godot --headless --path . res://lvl1.tscn --quit`.
+- `godot` is not on PATH on this machine; the local binary path lives in `AGENTS.MACHINE.md` (gitignored) — update it when setup changes.
+- Controls: `A`/`D` or arrows move, `Space` jump, `J`/`R` jetpack, `Ctrl+R` restart (`left`, `right`, `jump`, `jetpack`, `restart`).
+
+## Level / progression wiring
+- `menu.tscn` holds one `levelSelectButton.tscn` instance per level; the instance's `level` export drives everything (unlock check, `res://lvl%d.tscn` target, label text via `@tool levelSelectLabel.gd` — don't hand-edit the Label's `text`).
+- Adding level N needs three edits: `lvlN.tscn`, an instance in `menu.tscn` with `level = N`, and `level = N` on the end-flag instance inside `lvlN.tscn`.
+- Flag root (`endFlagRoot.gd`) exports `level` (default 1); `end_flag.gd` unlocks `level + 1` unless the Area2D's own `unlock_level` is set. A flag in `lvlN.tscn` without `level = N` silently unlocks level 2 instead of N+1, with no error — that omission is easy to miss because the scene still loads fine.
+- Progress is the `GlobalState` autoload (`user://save.cfg`, ConfigFile): `UnlockedLevels` starts as `[1]`, and `loadSave()` re-saves immediately, so a missing/corrupt save is overwritten with defaults. The ConfigFile keys (`unlockedLevels`, `coins` in the `save` section) are the on-disk contract — renaming one silently resets that value to its default on the next load.
+- `endFlagRoot.gd` and `levelSelectButton.gd` are one-line export holders on scene roots; the logic sits on children that reach the root via `owner` (flag Area2D) or `get_parent()` (button). Keep that split when re-nesting.
+
+## Conventions (non-default — follow these)
+- Keep changes scoped to the task. Don't reformat, rename or "fix" unrelated files, scenes or `export_presets.cfg` entries.
+- Updating `AGENTS.md` is always allowed and encouraged: record hard-won context here so the next session doesn't rediscover it.
+- **Tabs, not spaces** for indentation in `*.gd` and `*.tscn`; the tree is uniform today and `.gitattributes` keeps every text file LF. `.editorconfig` only pins UTF-8, so nothing enforces this for you.
+- **Identifier casing:** PascalCase for globals — the `GlobalState` autoload's state is `UnlockedLevels` and `Coins`; camelCase for other vars/functions you add (`jetpackUses`, `loadSave`, `configFile`); SCREAMING_SNAKE for constants (`SPEED`, `JUMP`). Godot's built-in methods, signals and callbacks keep their snake_case, and a few older locals are still snake_case (`flag_root`, `vp_size`) — don't do a drive-by rename pass. There is no linter, so nothing will complain. Don't rename an existing `@export` var (`level`, `unlock_level`, `return_scene`) without updating every `.tscn` that sets it — a stale property name in a scene is dropped silently.
+- Comment non-obvious engine usage; the project explicitly asks for it.
 
 ## Gotchas
-- **Walls are procedural:** `levelCommon.gd` `_ready()` builds four `StaticBody2D` colliders from `get_viewport_rect().size`. Attached as the root script on `1.tscn` only; walls exist only at runtime and do not rescale on window resize.
-- **Stretch config:** `canvas_items` / `expand` (`project.godot`) means viewport size varies by window; code reading viewport size must account for this (as `levelCommon.gd` does).
-- **Player scene layout:** `player.tscn` root is a `Node2D` wrapper; the `CharacterBody2D` (with `player.gd`, sprite, collision) is the inner child named `player`. HUD/on-screen controls are siblings of that body and must reference it as `../player` (not `$player`).
-- **Save/load:** `GlobalState` (`globalState.gd`, autoload) holds progress (`UnlockedLevels`, `Coins`) and persists to `user://save.cfg` (ConfigFile). It loads in `_ready()`; `loadSave()` always calls `save()` afterward, so a missing/corrupt save is overwritten with defaults.
-- **Physics callbacks:** scene changes/removals triggered by physics signals (e.g. `Area2D.body_entered` in `end_flag.gd`) must be deferred (`get_tree().call_deferred("change_scene_to_file", ...)`), not called directly.
-- **Input overlap:** `R` is bound to `jetpack` and `Ctrl+R` to `restart`; keep these bindings consistent when editing the input map.
-- **Rendering/physics are non-default:** `rendering/rendering_device/driver.windows="d3d12"` and `physics/3d/physics_engine="Jolt Physics"` are intentionally set even for a 2D project — don't "fix" them.
-- **UID/import sidecars:** every `.gd`/asset has a sibling `.uid` (and `.import`) file; scenes reference resources by `uid://...`, not path. Never hand-edit UIDs; let the editor regenerate them and commit the sidecar files.
-- `.godot/` is gitignored; `.import`/`.uid` files are committed.
-- **Controller buttons:** use Nintendo button names/mappings unless the user asks otherwise.
+- **Walls are procedural:** `levelCommon.gd` `_ready()` builds four `StaticBody2D` edge walls from `get_viewport_rect().size`. It is the root script of `lvl1.tscn`/`lvl2.tscn`; walls exist only at runtime and are sized once, so they don't follow a window resize. `levelCommon.gd` also handles the `restart` action.
+- **Stretch config:** `canvas_items` / `expand` (`project.godot`) makes viewport size window-dependent; anything reading it (walls, on-screen control placement) must handle that — see `levelCommon.gd`, `jump_button.gd`, `virtual_joystick.gd`.
+- **Player scene layout:** `player.tscn` root is a `Node2D` wrapper; the `CharacterBody2D` with `player.gd` is the child named `player`. HUD/controls are siblings and must reference it as `../player` (as `jetpackUsesDisplay.gd` does), never `$player`.
+- **`VirtualJoystick` is an engine class new in Godot 4.7**, not project code — `virtual_joystick.gd` extends it without a `class_name`, so there is no implementation to find in the repo. Its `action_*` properties default to `ui_left`/`ui_right`, which is why `player.gd` sums `left`/`right` **and** `ui_left`/`ui_right`; remapping the joystick means changing both. It hides itself when `DisplayServer.is_touchscreen_available()` is false, so it never shows in desktop runs.
+- **Physics callbacks:** scene changes triggered from physics signals must be deferred; `end_flag.gd` uses `get_tree().call_deferred("change_scene_to_file", ...)`.
+- **Input map:** don't hand-edit `[input]` in `project.godot` (use the editor). `R` = `jetpack` and `Ctrl+R` = `restart` are deliberately overlapping.
+- **UID references:** scenes/config point at resources by `uid://`, not path — `run/main_scene` contains no `menu.tscn` string, so grepping filenames finds nothing. Every `.gd`/asset has a committed `.uid`/`.import` sidecar; never hand-edit UIDs, let the editor regenerate them.
+- **Non-default engine settings:** `rendering_device/driver.windows="d3d12"`, `physics/3d/physics_engine="Jolt Physics"` and `textures/canvas_textures/default_texture_filter=0` (nearest) are intentional — don't "fix" them.
+- **Controller buttons:** Nintendo names/mappings unless the user asks otherwise.
+
+## CI (`.github/workflows/build.yml`)
+- Manual only (`workflow_dispatch`; `godot_version` must be a bare version like `4.7.2`). A `workflow_dispatch` workflow only appears in Actions / for `gh workflow run` once the file is on the default branch.
+- One matrix entry per platform, and presets are referenced **by name** from `export_presets.cfg` — renaming `Windows Desktop` or `iOS XCode project` breaks CI.
+- Windows: `Windows Desktop` (embedded PCK asserted to have no external `.pck`) cross-compiled on `ubuntu-latest`; Godot ≥ 4.5 patches `.exe` resources natively, so no wine/rcedit is needed.
+- iOS: `iOS XCode project` preset (`export_project_only`), then `xcodebuild archive` with signing disabled and repackaged as an unsigned `Payload/<App>.app` → `.ipa` for sideloading.
+- The iOS matrix `output` basename becomes the Xcode target / `PRODUCT_NAME` / `EXECUTABLE_NAME`, and Godot writes the `.xcodeproj`, `.pck` and `.xcframework`s into its **parent** directory (`build/`); keep `build/Robo Jumper`.
+- Godot editor + templates are cached at `$RUNNER_TEMP/godot` (key `godot-<os>-<version>-v1`); build outputs land in `build/` and `dist/` (gitignored).
+- `build-ios/` is a gitignored local clone of a third-party iOS build tool with its own nested repos — not part of this project, and CI does not use it.
 
 ## Structure
-- `project.godot` — engine config/input map (do not edit `[input]` by hand; use the editor).
-- `globalState.gd` — `GlobalState` autoload; save/load (`user://save.cfg`).
-- `menu.tscn` / `menu.gd` / `select-1.gd` — main menu; portal button transitions to level 1.
-- `1.tscn` — level 1: root (`levelCommon.gd`) + `player.tscn` + `block.tscn` instances + `end flag.tscn`.
-- `player.tscn` / `player.gd` — player wrapper scene and `CharacterBody2D` controller (movement, jump, jetpack).
+- `project.godot` — engine config, input map, `GlobalState` autoload, `run/main_scene`.
+- `globalState.gd` — `GlobalState`: `UnlockedLevels`, `Coins`, save/load.
+- `menu.tscn` / `menu.gd` — main menu; per-level button pieces are `levelSelectButton.tscn`, `levelSelectButton.gd`, `selectLevel.gd`, `levelSelectLabel.gd`.
+- `lvl1.tscn`, `lvl2.tscn` — levels: root (`levelCommon.gd`) + `player.tscn` + `block.tscn` instances + `end flag.tscn`.
+- `player.tscn` / `player.gd` — player wrapper scene and `CharacterBody2D` controller (movement, jump, jetpack with 3 uses).
 - `block.tscn` — static block (sprite + collision).
-- `end flag.tscn` / `end_flag.gd` — level-end `Area2D`; unlocks next level, saves, returns to menu.
-- `levelCommon.gd` — shared level logic: runtime-generated screen-bounding walls and `restart` action.
-- `virtual_joystick.gd` / `jump_button.gd` / `jetpackUsesDisplay.gd` — on-screen touch controls/HUD used by `player.tscn`.
+- `end flag.tscn` / `endFlagRoot.gd` / `end_flag.gd` — level-end `Area2D`: unlocks the next level, saves, returns to `menu.tscn`.
+- `virtual_joystick.gd` / `jump_button.gd` / `jetpackUsesDisplay.gd` — on-screen touch controls/HUD, part of `player.tscn`.
