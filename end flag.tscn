@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://if57j26et3p7"]
 
+[ext_resource type="Script" uid="uid://bxemhcyi1d024" path="res://endFlagRoot.gd" id="1_41end"]
 [ext_resource type="Texture2D" uid="uid://dnt7nerb3y7t4" path="res://end flag.png" id="1_srm2f"]
 [ext_resource type="Script" uid="uid://rw70xu2u51p1" path="res://end_flag.gd" id="2_fxayh"]
 
@@ -7,6 +8,7 @@
 size = Vector2(11.244444, 30.000002)
 
 [node name="Node2D" type="Node2D" unique_id=1877048991]
+script = ExtResource("1_41end")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2092135760]
 position = Vector2(5.75, -4.5)
@@ -15,7 +17,8 @@ texture = ExtResource("1_srm2f")
 
 [node name="Area2D" type="Area2D" parent="Sprite2D" unique_id=1945815784]
 script = ExtResource("2_fxayh")
+return_scene = null
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Sprite2D/Area2D" unique_id=689848913]
-position = Vector2(-0.122222185, 0)
+position = Vector2(-0.12222242, 0)
 shape = SubResource("RectangleShape2D_11g07")

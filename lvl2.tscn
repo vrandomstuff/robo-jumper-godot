@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://bai3f7ti684uc"]
+
+[ext_resource type="PackedScene" uid="uid://cocf35kw7gbo1" path="res://player.tscn" id="1_1bcrd"]
+[ext_resource type="Script" uid="uid://lc04ddegvfn4" path="res://levelCommon.gd" id="1_p65l6"]
+[ext_resource type="PackedScene" uid="uid://csn2251124856" path="res://block.tscn" id="2_p65l6"]
+[ext_resource type="PackedScene" uid="uid://if57j26et3p7" path="res://end flag.tscn" id="4_fqrjd"]
+
+[node name="Lvl2" type="Node2D" unique_id=1656663981]
+script = ExtResource("1_p65l6")
+
+[node name="Player" parent="." unique_id=606616710 instance=ExtResource("1_1bcrd")]
+
+[node name="Block" parent="." unique_id=353535833 instance=ExtResource("2_p65l6")]
+position = Vector2(444, 579)
+
+[node name="Block2" parent="." unique_id=336800329 instance=ExtResource("2_p65l6")]
+position = Vector2(349, 229)
+
+[node name="Block3" parent="." unique_id=1510507727 instance=ExtResource("2_p65l6")]
+position = Vector2(384, 440)
+
+[node name="Block4" parent="." unique_id=1080805073 instance=ExtResource("2_p65l6")]
+position = Vector2(519, 360)
+
+[node name="Block5" parent="." unique_id=2008263095 instance=ExtResource("2_p65l6")]
+position = Vector2(495, 498)
+
+[node name="Block6" parent="." unique_id=1009798687 instance=ExtResource("2_p65l6")]
+position = Vector2(372, 305)
+
+[node name="Block7" parent="." unique_id=611330036 instance=ExtResource("2_p65l6")]
+position = Vector2(471, 146)
+
+[node name="Block8" parent="." unique_id=753589462 instance=ExtResource("2_p65l6")]
+position = Vector2(511, 146)
+
+[node name="Block9" parent="." unique_id=678068957 instance=ExtResource("2_p65l6")]
+position = Vector2(552, 146)
+
+[node name="Block10" parent="." unique_id=1082748339 instance=ExtResource("2_p65l6")]
+position = Vector2(631, 207)
+
+[node name="endFlag" parent="." unique_id=1877048991 instance=ExtResource("4_fqrjd")]
+position = Vector2(637, 167)
+level = 2
+
+[node name="Block11" parent="." unique_id=796693787 instance=ExtResource("2_p65l6")]
+position = Vector2(565, 330)
+scale = Vector2(1, 16.23)
+
+[node name="Block12" parent="." unique_id=1560910445 instance=ExtResource("2_p65l6")]
+position = Vector2(443, 612)
+
+[node name="Block13" parent="." unique_id=1583273425 instance=ExtResource("2_p65l6")]
+position = Vector2(713, 161)
+scale = Vector2(1, 16.23)

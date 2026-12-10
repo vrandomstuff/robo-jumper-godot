@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://b7tdv8v5wwhgj"]
+
+[ext_resource type="Script" uid="uid://wjaahgy1ttlu" path="res://levelSelectButton.gd" id="1_h1jvs"]
+[ext_resource type="Script" uid="uid://clwc133dy8rvp" path="res://selectLevel.gd" id="1_w8roc"]
+[ext_resource type="Texture2D" uid="uid://bqrlu3uxpxu83" path="res://portalAnim/0.png" id="2_67bxj"]
+[ext_resource type="Texture2D" uid="uid://dphcxcdtqxo7h" path="res://portalAnim/1.png" id="3_h1jvs"]
+[ext_resource type="Texture2D" uid="uid://8e1114mv61kk" path="res://portalAnim/2.png" id="4_cd742"]
+[ext_resource type="Texture2D" uid="uid://pm02h6drqqjn" path="res://portalAnim/3.png" id="5_gw88h"]
+[ext_resource type="Texture2D" uid="uid://cst6sgm2si2iq" path="res://portalAnim/4.png" id="6_ha1or"]
+[ext_resource type="Texture2D" uid="uid://q7ralve1pukg" path="res://portalAnim/5.png" id="7_7e4yp"]
+[ext_resource type="Texture2D" uid="uid://b6dfmu6ycytmu" path="res://portalAnim/6.png" id="8_oa3hb"]
+[ext_resource type="Texture2D" uid="uid://t2p5h0kxxwmm" path="res://portalAnim/7.png" id="9_hha77"]
+[ext_resource type="Script" uid="uid://ctrtcfmwse6g3" path="res://levelSelectLabel.gd" id="10_67bxj"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_3fgl5"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_67bxj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_h1jvs")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_cd742")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_gw88h")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_ha1or")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_7e4yp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_oa3hb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_hha77")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 10.0
+}]
+
+[node name="LevelSelectButton" type="Node2D" unique_id=1497380037]
+script = ExtResource("1_h1jvs")
+
+[node name="TextureButton" type="TextureButton" parent="." unique_id=1436977914]
+offset_right = 201.0
+offset_bottom = 232.0
+script = ExtResource("1_w8roc")
+metadata/_edit_use_anchors_ = true
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="TextureButton" unique_id=1323328239]
+texture_filter = 1
+position = Vector2(71, 93)
+scale = Vector2(7.7304688, 9.390626)
+sprite_frames = SubResource("SpriteFrames_3fgl5")
+
+[node name="Label" type="Label" parent="TextureButton" unique_id=860571705]
+layout_mode = 0
+offset_left = 3.0
+offset_top = -4.0
+offset_right = 163.0
+offset_bottom = 63.0
+theme_override_font_sizes/font_size = 44
+text = "Level 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("10_67bxj")
+metadata/_edit_use_anchors_ = true

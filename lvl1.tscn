@@ -19,7 +19,7 @@ position = Vector2(353, 517)
 [node name="Block3" parent="." unique_id=1964682863 instance=ExtResource("3_qluxc")]
 position = Vector2(449, 483)
 
-[node name="Node2D" parent="." unique_id=1877048991 instance=ExtResource("4_ek83b")]
+[node name="end flag" parent="." unique_id=1877048991 instance=ExtResource("4_ek83b")]
 position = Vector2(634, 334)
 
 [node name="Block4" parent="." unique_id=219026186 instance=ExtResource("3_qluxc")]

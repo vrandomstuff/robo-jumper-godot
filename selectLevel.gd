@@ -1,10 +1,9 @@
 extends TextureButton
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var level: int = get_parent().level
+
 func _ready():
-	# DEBUG DO NOT PUT IN RELEASE
-	# get_tree().change_scene_to_file("res://1.tscn")
-	# end debug
-	if not GlobalState.UnlockedLevels.has(1):
+	if not GlobalState.UnlockedLevels.has(level):
 		self.visible = false
 		self.disabled = true
 func _pressed():
@@ -12,4 +11,4 @@ func _pressed():
 	sprite.play()
 	await sprite.animation_finished
 	
-	get_tree().change_scene_to_file("res://1.tscn")
+	get_tree().change_scene_to_file("res://lvl%d.tscn" % level)
