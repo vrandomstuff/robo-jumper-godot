@@ -5,5 +5,8 @@ build
 build-ios
 dist
 
+# PCK is generated into the iOS template by `just ios`
+templates/iOS template/Payload/*.app/*.pck
+
 # Local machine-specific agent notes
 AGENTS.MACHINE.md

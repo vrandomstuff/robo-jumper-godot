@@ -8,6 +8,11 @@
 - `godot` is not on PATH on this machine; the local binary path lives in `AGENTS.MACHINE.md` (gitignored) — update it when setup changes.
 - Controls: `A`/`D` or arrows move, `Space` jump, `J`/`R` jetpack, `Ctrl+R` restart (`left`, `right`, `jump`, `jetpack`, `restart`).
 
+## iOS package (`just ios`)
+- Exports the PCK (`--export-pack iOS`), moves it into `templates/iOS template/Payload/Robo Jumper.app/`, then zips `Payload/` (the only folder at the zip root) to `build/iOS.ipa`. Override the Godot binary with the `GODOT_BIN` env var; it defaults to `godot` on `PATH`.
+- `templates/.gdignore` is required: without it Godot's `--import` scans the template app, writes `.import` sidecars into the bundle (which end up in the `.ipa`), and can pull template assets into the PCK. Keep it. The injected `*.pck` is gitignored.
+- `build/.gdignore` and `build-ios/.gdignore` are required for the same reason: both dirs hold images (bundle icons, the third-party builder's assets) that otherwise get imported and packed into the PCK by `--export-pack`. These are local-only files because both dirs are gitignored; re-create them after cleaning/re-cloning.
+
 ## Level / progression wiring
 - `menu.tscn` holds one `levelSelectButton.tscn` instance per level; the instance's `level` export drives everything (unlock check, `res://lvl%d.tscn` target, label text via `@tool levelSelectLabel.gd` — don't hand-edit the Label's `text`).
 - Adding level N needs three edits: `lvlN.tscn`, an instance in `menu.tscn` with `level = N`, and `level = N` on the end-flag instance inside `lvlN.tscn`.
@@ -23,10 +28,10 @@
 - Comment non-obvious engine usage; the project explicitly asks for it.
 
 ## Gotchas
-- **Walls are procedural:** `levelCommon.gd` `_ready()` builds four `StaticBody2D` edge walls from `get_viewport_rect().size`. It is the root script of `lvl1.tscn`/`lvl2.tscn`; walls exist only at runtime and are sized once, so they don't follow a window resize. `levelCommon.gd` also handles the `restart` action.
-- **Stretch config:** `canvas_items` / `expand` (`project.godot`) makes viewport size window-dependent; anything reading it (walls, on-screen control placement) must handle that — see `levelCommon.gd`, `jump_button.gd`, `virtual_joystick.gd`.
+- **Walls are procedural:** `levelCommon.gd` `_ready()` builds four `StaticBody2D` edge walls from `get_viewport_rect().size` and re-sizes them on the viewport's `size_changed` signal. It is the root script of `lvl1.tscn`/`lvl2.tscn`; walls exist only at runtime. `levelCommon.gd` also handles the `restart` action.
+- **Stretch config:** `canvas_items` / `keep` (`project.godot`) keeps the viewport at the 1152×648 design rectangle (the blue outline in the 2D editor) on every screen and letterboxes the leftover space, so authored level coordinates match what you see in game. Don't switch to `expand`: on screens narrower than 16:9 (e.g. 4:3 tablets) it grows the viewport vertically, dropping the floor wall far below the blocks and making the level look taller. Walls (`levelCommon.gd`) and on-screen controls (`TouchscreenButton.gd`, `TouchscreenJoystick.gd`) read `get_viewport_rect().size`, which is constant under `keep` (it changes with the window under `expand`).
 - **Player scene layout:** `player.tscn` root is a `Node2D` wrapper; the `CharacterBody2D` with `player.gd` is the child named `player`. HUD/controls are siblings and must reference it as `../player` (as `jetpackUsesDisplay.gd` does), never `$player`.
-- **`VirtualJoystick` is an engine class new in Godot 4.7**, not project code — `virtual_joystick.gd` extends it without a `class_name`, so there is no implementation to find in the repo. Its `action_*` properties default to `ui_left`/`ui_right`, which is why `player.gd` sums `left`/`right` **and** `ui_left`/`ui_right`; remapping the joystick means changing both. It hides itself when `DisplayServer.is_touchscreen_available()` is false, so it never shows in desktop runs.
+- **`VirtualJoystick` is an engine class new in Godot 4.7**, not project code — `TouchscreenJoystick.gd` extends it without a `class_name`, so there is no implementation to find in the repo. Its `action_*` properties default to `ui_left`/`ui_right`, which is why `player.gd` sums `left`/`right` **and** `ui_left`/`ui_right`; remapping the joystick means changing both. It hides itself when `DisplayServer.is_touchscreen_available()` is false, so it never shows in desktop runs.
 - **Physics callbacks:** scene changes triggered from physics signals must be deferred; `end_flag.gd` uses `get_tree().call_deferred("change_scene_to_file", ...)`.
 - **Input map:** don't hand-edit `[input]` in `project.godot` (use the editor). `R` = `jetpack` and `Ctrl+R` = `restart` are deliberately overlapping.
 - **UID references:** scenes/config point at resources by `uid://`, not path — `run/main_scene` contains no `menu.tscn` string, so grepping filenames finds nothing. Every `.gd`/asset has a committed `.uid`/`.import` sidecar; never hand-edit UIDs, let the editor regenerate them.
@@ -50,4 +55,4 @@
 - `player.tscn` / `player.gd` — player wrapper scene and `CharacterBody2D` controller (movement, jump, jetpack with 3 uses).
 - `block.tscn` — static block (sprite + collision).
 - `end flag.tscn` / `endFlagRoot.gd` / `end_flag.gd` — level-end `Area2D`: unlocks the next level, saves, returns to `menu.tscn`.
-- `virtual_joystick.gd` / `jump_button.gd` / `jetpackUsesDisplay.gd` — on-screen touch controls/HUD, part of `player.tscn`.
+- `TouchscreenJoystick.gd` / `TouchscreenButton.gd` / `jetpackUsesDisplay.gd` — on-screen touch controls/HUD, part of `player.tscn`.
